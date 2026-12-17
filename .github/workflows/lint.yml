@@ -1,23 +1,34 @@
 name: Lint
 
+# A pull request from a fork runs as an untrusted job, without tokens or the
+# registry. Pull requests from branches of this repository run on the push;
+# their skipped pull_request job takes another name, because a skipped job
+# would pass the required check of the same name.
 on:
   push:
     branches: ["**"]
+  pull_request:
 
 concurrency:
   group: lint-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
 
 jobs:
   style:
-    name: Style
+    name: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository) && 'Style' || 'Style (on push)' }}
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: self-hosted
     timeout-minutes: 15
     steps:
-      - uses: livingdocsIO/actions/checkout@0bc5eab38b93cf312e0c0fb4b11227a29ddadc35
-      # Same image and default command as the former Drone eslint step.
+      - uses: livingdocsIO/actions/checkout@e25c951d8b92d0303c8195331a203ec6e949f3f8
+
       - name: ESLint
-        run: docker run --rm -v "$PWD:/drone/src" -w /drone/src marcbachmann/eslint:4.19.1
+        uses: livingdocsIO/actions/container@e25c951d8b92d0303c8195331a203ec6e949f3f8
+        with:
+          image: marcbachmann/eslint:4.19.1
+          detach: false
+          volumes: .:/drone/src
+          options: -w /drone/src
