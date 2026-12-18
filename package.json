@@ -35,8 +35,5 @@
   "description": "",
   "publishConfig": {
     "provenance": false
-  },
-  "release": {
-    "extends": "@livingdocs/semantic-release-presets/npm-github-verify"
   }
 }
